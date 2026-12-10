@@ -84,6 +84,7 @@ fun ProctorPinDialog(
     errorMessage: String?,
     onDismiss: (() -> Unit)?,
     onConfirm: (String) -> Unit,
+    inputLabel: String = "Masukkan PIN Pengawas",
 ) {
     var pinInput by remember { mutableStateOf("") }
     var showPin by remember { mutableStateOf(false) }
@@ -119,7 +120,7 @@ fun ProctorPinDialog(
                             pinInput = value
                         }
                     },
-                    label = { Text("Masukkan PIN Pengawas") },
+                    label = { Text(inputLabel) },
                     placeholder = { Text("••••••••") },
                     singleLine = true,
                     isError = isError,

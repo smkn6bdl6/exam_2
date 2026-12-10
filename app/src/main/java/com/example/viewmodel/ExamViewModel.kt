@@ -274,8 +274,12 @@ class ExamViewModel(application: Application) : AndroidViewModel(application) {
         return true
     }
 
+    fun verifyExamExitPassword(inputPassword: String): Boolean {
+        return inputPassword.trim() == _uiState.value.preferences.examExitPassword
+    }
+
     fun exitExamWithPin(activity: Activity, inputPin: String): Boolean {
-        if (!verifyProctorPin(inputPin)) return false
+        if (!verifyExamExitPassword(inputPin)) return false
         endExamSession(activity)
         return true
     }
@@ -313,6 +317,28 @@ class ExamViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             repository.updateProctorPin(trimmedNew)
+            onResult(PinUpdateResult.Success)
+        }
+    }
+
+    fun updateExamExitPassword(
+        proctorPin: String,
+        newPassword: String,
+        onResult: (PinUpdateResult) -> Unit,
+    ) {
+        val trimmedNew = newPassword.trim()
+        if (!verifyProctorPin(proctorPin)) {
+            onResult(PinUpdateResult.Error("PIN Pengawas saat ini tidak sesuai."))
+            return
+        }
+        if (trimmedNew.length !in ExamSecurityPolicy.MIN_PROCTOR_PIN_LENGTH..ExamSecurityPolicy.MAX_PROCTOR_PIN_LENGTH ||
+            trimmedNew.any { it.isWhitespace() }
+        ) {
+            onResult(PinUpdateResult.Error("Password keluar harus 4–24 karakter tanpa spasi."))
+            return
+        }
+        viewModelScope.launch {
+            repository.updateExamExitPassword(trimmedNew)
             onResult(PinUpdateResult.Success)
         }
     }

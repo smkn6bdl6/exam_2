@@ -443,8 +443,9 @@ fun ExamBrowserScreen(
     if (showExitPinDialog) {
         ProctorPinDialog(
             title = "Keluar dari Mode Ujian",
-            subtitle = "Masukkan PIN Pengawas untuk melepas Lock Screen Pin dan kembali ke Dashboard.",
+            subtitle = "Masukkan password keluar untuk melepas Lock Screen Pin dan kembali ke Dashboard.",
             confirmLabel = "Buka & Keluar",
+            inputLabel = "Password Keluar Ujian",
             isError = exitPinError != null,
             errorMessage = exitPinError,
             onDismiss = { showExitPinDialog = false },
@@ -453,7 +454,7 @@ fun ExamBrowserScreen(
                 if (onExitExamWithPin(act, enteredPin)) {
                     showExitPinDialog = false
                 } else {
-                    exitPinError = "PIN Pengawas salah."
+                    exitPinError = "Password keluar salah."
                 }
             },
         )
@@ -520,14 +521,19 @@ private fun HardenedExamWebView(
             .fillMaxSize()
             .testTag("exam_webview"),
         factory = { context ->
-            if (clearCacheOnInit) {
-                CookieManager.getInstance().removeSessionCookies(null)
+            CookieManager.getInstance().apply {
+                setAcceptCookie(true)
+                if (clearCacheOnInit) {
+                    removeSessionCookies(null)
+                    flush()
+                }
             }
             WebView(context).apply {
                 layoutParams = ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT,
                 )
+                CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
 
                 // Disable long-press copy/share/search menu during exam
                 isLongClickable = false
@@ -537,7 +543,7 @@ private fun HardenedExamWebView(
                 settings.apply {
                     javaScriptEnabled = true
                     domStorageEnabled = true
-                    databaseEnabled = false
+                    databaseEnabled = true
                     allowFileAccess = false
                     allowContentAccess = false
                     setSupportMultipleWindows(false)

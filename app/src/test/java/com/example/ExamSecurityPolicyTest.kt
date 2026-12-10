@@ -13,6 +13,7 @@ class ExamSecurityPolicyTest {
     fun hiddenLoginPortalAndDefaultProctorPinMatchPolicy() {
         assertEquals("https://lms.smkn6-bdl.sch.id", ExamSecurityPolicy.LOGIN_PORTAL_URL)
         assertEquals("Esemk4_6", ExamSecurityPolicy.DEFAULT_PROCTOR_PIN)
+        assertEquals("10809707", ExamSecurityPolicy.DEFAULT_EXAM_EXIT_PASSWORD)
     }
 
     @Test

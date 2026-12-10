@@ -66,6 +66,7 @@ fun ProctorSettingsScreen(
     onToggleAllowSchoolSslFallback: (Boolean) -> Unit,
     onSetMaxViolations: (Int) -> Unit,
     onUpdateProctorPin: (String, String, (PinUpdateResult) -> Unit) -> Unit,
+    onUpdateExitPassword: (String, String, (PinUpdateResult) -> Unit) -> Unit,
 ) {
     val context = LocalContext.current
     val prefs = uiState.preferences
@@ -74,6 +75,11 @@ fun ProctorSettingsScreen(
     var newPin by remember { mutableStateOf("") }
     var pinFeedback by remember { mutableStateOf<String?>(null) }
     var pinFeedbackIsError by remember { mutableStateOf(false) }
+
+    var proctorPinForExit by remember { mutableStateOf("") }
+    var newExitPassword by remember { mutableStateOf("") }
+    var exitPassFeedback by remember { mutableStateOf<String?>(null) }
+    var exitPassFeedbackIsError by remember { mutableStateOf(false) }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -276,6 +282,91 @@ fun ProctorSettingsScreen(
                                 .testTag("save_pin_button"),
                         ) {
                             Text("Simpan PIN Baru")
+                        }
+                    }
+                }
+
+                // Change Exit Password Card
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Key,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                            Text(
+                                text = "Ubah Password Tombol Exit",
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        }
+
+                        OutlinedTextField(
+                            value = proctorPinForExit,
+                            onValueChange = { if (it.length <= 24 && it.none(Char::isWhitespace)) proctorPinForExit = it },
+                            label = { Text("PIN Pengawas Saat Ini") },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("exit_pass_proctor_pin_input"),
+                        )
+
+                        OutlinedTextField(
+                            value = newExitPassword,
+                            onValueChange = { if (it.length <= 24 && it.none(Char::isWhitespace)) newExitPassword = it },
+                            label = { Text("Password Exit Baru (4–24 karakter tanpa spasi)") },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("new_exit_password_input"),
+                        )
+
+                        if (exitPassFeedback != null) {
+                            Text(
+                                text = exitPassFeedback.orEmpty(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (exitPassFeedbackIsError) MaterialTheme.colorScheme.error else SafeEmerald,
+                            )
+                        }
+
+                        Button(
+                            onClick = {
+                                onUpdateExitPassword(proctorPinForExit, newExitPassword) { result ->
+                                    when (result) {
+                                        is PinUpdateResult.Success -> {
+                                            exitPassFeedbackIsError = false
+                                            exitPassFeedback = "Password tombol exit berhasil diperbarui."
+                                            proctorPinForExit = ""
+                                            newExitPassword = ""
+                                        }
+                                        is PinUpdateResult.Error -> {
+                                            exitPassFeedbackIsError = true
+                                            exitPassFeedback = result.message
+                                        }
+                                    }
+                                }
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("save_exit_password_button"),
+                        ) {
+                            Text("Simpan Password Exit")
                         }
                     }
                 }

@@ -18,12 +18,14 @@ object ExamSecurityPolicy {
     const val HIDDEN_DASHBOARD_HOST = "lms.smkn6-bdl.sch.id"
     val ALLOWED_EXAM_HOSTS = setOf("smkn6-bdl.sch.id", "smkn6bdl.sch.id")
     const val DEFAULT_PROCTOR_PIN = "Esemk4_6"
+    const val DEFAULT_EXAM_EXIT_PASSWORD = "10809707"
     const val MIN_PROCTOR_PIN_LENGTH = 4
     const val MAX_PROCTOR_PIN_LENGTH = 24
 }
 
 data class ExamPreferences(
     val proctorPin: String = ExamSecurityPolicy.DEFAULT_PROCTOR_PIN,
+    val examExitPassword: String = ExamSecurityPolicy.DEFAULT_EXAM_EXIT_PASSWORD,
     val strictScreenPinning: Boolean = true,
     val blockNotificationsDnd: Boolean = true,
     val strictSslVerification: Boolean = true,
@@ -36,6 +38,7 @@ class ExamPreferencesRepository(private val context: Context) {
 
     private object Keys {
         val PROCTOR_PIN = stringPreferencesKey("proctor_pin")
+        val EXAM_EXIT_PASSWORD = stringPreferencesKey("exam_exit_password")
         val STRICT_SCREEN_PINNING = booleanPreferencesKey("strict_screen_pinning")
         val BLOCK_NOTIFICATIONS_DND = booleanPreferencesKey("block_notifications_dnd")
         val STRICT_SSL_VERIFICATION = booleanPreferencesKey("strict_ssl_verification")
@@ -47,6 +50,8 @@ class ExamPreferencesRepository(private val context: Context) {
     val preferencesFlow: Flow<ExamPreferences> = context.examDataStore.data.map { prefs ->
         ExamPreferences(
             proctorPin = prefs[Keys.PROCTOR_PIN] ?: ExamSecurityPolicy.DEFAULT_PROCTOR_PIN,
+            examExitPassword = prefs[Keys.EXAM_EXIT_PASSWORD]
+                ?: ExamSecurityPolicy.DEFAULT_EXAM_EXIT_PASSWORD,
             strictScreenPinning = prefs[Keys.STRICT_SCREEN_PINNING] ?: true,
             blockNotificationsDnd = prefs[Keys.BLOCK_NOTIFICATIONS_DND] ?: true,
             strictSslVerification = prefs[Keys.STRICT_SSL_VERIFICATION] ?: true,
@@ -89,6 +94,12 @@ class ExamPreferencesRepository(private val context: Context) {
     suspend fun updateAllowOfficialSchoolSslFallback(enabled: Boolean) {
         context.examDataStore.edit { prefs ->
             prefs[Keys.ALLOW_SCHOOL_SSL_FALLBACK] = enabled
+        }
+    }
+
+    suspend fun updateExamExitPassword(newPassword: String) {
+        context.examDataStore.edit { prefs ->
+            prefs[Keys.EXAM_EXIT_PASSWORD] = newPassword
         }
     }
 }

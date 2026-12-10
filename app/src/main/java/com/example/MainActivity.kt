@@ -146,6 +146,9 @@ class MainActivity : ComponentActivity() {
                             onUpdateProctorPin = { current, next, onResult ->
                                 examViewModel.updateProctorPin(current, next, onResult)
                             },
+                            onUpdateExitPassword = { proctorPin, nextPass, onResult ->
+                                examViewModel.updateExamExitPassword(proctorPin, nextPass, onResult)
+                            },
                         )
                     }
                 }
