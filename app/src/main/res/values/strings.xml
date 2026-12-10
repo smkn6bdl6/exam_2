@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Exam SMKN 6</string>
+    <string name="school_name">SMK Negeri 6 Bandar Lampung</string>
+    <string name="app_subtitle">Portal Ujian Aman Berbasis Android</string>
+    <string name="login_portal_button">Masuk Portal Ujian LMS</string>
+    <string name="safe_mode_badge">Mode Aman Anti-Kecurangan Aktif</string>
+    <string name="ssl_verified_label">Sertifikat SSL Terpercaya (HTTPS)</string>
+    <string name="ssl_error_title">Sertifikat SSL Tidak Terpercaya</string>
+    <string name="ssl_error_message">Koneksi diblokir karena sertifikat keamanan server tidak valid atau tidak dipercaya oleh sistem.</string>
+    <string name="exit_exam_title">Keluar dari Mode Ujian</string>
+    <string name="proctor_pin_label">PIN Pengawas</string>
+    <string name="violation_warning_title">Peringatan Pelanggaran Keamanan</string>
+</resources>

@@ -1,0 +1,85 @@
+package com.example.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.examDataStore: DataStore<Preferences> by preferencesDataStore(name = "exam_smkn6_prefs")
+
+object ExamSecurityPolicy {
+    const val LOGIN_PORTAL_URL = "https://lms.smkn6bdl.sch.id"
+    const val HIDDEN_DASHBOARD_HOST = "lms.smkn6-bdl.sch.id"
+    const val ALLOWED_EXAM_HOST = "lms.smkn6bdl.sch.id"
+    const val DEFAULT_PROCTOR_PIN = "6006"
+    const val MIN_PROCTOR_PIN_LENGTH = 4
+    const val MAX_PROCTOR_PIN_LENGTH = 8
+}
+
+data class ExamPreferences(
+    val proctorPin: String = ExamSecurityPolicy.DEFAULT_PROCTOR_PIN,
+    val strictScreenPinning: Boolean = true,
+    val blockNotificationsDnd: Boolean = true,
+    val strictSslVerification: Boolean = true,
+    val maxAllowedViolations: Int = 3,
+    val clearSessionCacheOnStart: Boolean = true,
+)
+
+class ExamPreferencesRepository(private val context: Context) {
+
+    private object Keys {
+        val PROCTOR_PIN = stringPreferencesKey("proctor_pin")
+        val STRICT_SCREEN_PINNING = booleanPreferencesKey("strict_screen_pinning")
+        val BLOCK_NOTIFICATIONS_DND = booleanPreferencesKey("block_notifications_dnd")
+        val STRICT_SSL_VERIFICATION = booleanPreferencesKey("strict_ssl_verification")
+        val MAX_ALLOWED_VIOLATIONS = intPreferencesKey("max_allowed_violations")
+        val CLEAR_SESSION_CACHE = booleanPreferencesKey("clear_session_cache")
+    }
+
+    val preferencesFlow: Flow<ExamPreferences> = context.examDataStore.data.map { prefs ->
+        ExamPreferences(
+            proctorPin = prefs[Keys.PROCTOR_PIN] ?: ExamSecurityPolicy.DEFAULT_PROCTOR_PIN,
+            strictScreenPinning = prefs[Keys.STRICT_SCREEN_PINNING] ?: true,
+            blockNotificationsDnd = prefs[Keys.BLOCK_NOTIFICATIONS_DND] ?: true,
+            strictSslVerification = prefs[Keys.STRICT_SSL_VERIFICATION] ?: true,
+            maxAllowedViolations = (prefs[Keys.MAX_ALLOWED_VIOLATIONS] ?: 3).coerceIn(1, 5),
+            clearSessionCacheOnStart = prefs[Keys.CLEAR_SESSION_CACHE] ?: true,
+        )
+    }
+
+    suspend fun updateProctorPin(newPin: String) {
+        context.examDataStore.edit { prefs ->
+            prefs[Keys.PROCTOR_PIN] = newPin
+        }
+    }
+
+    suspend fun updateStrictScreenPinning(enabled: Boolean) {
+        context.examDataStore.edit { prefs ->
+            prefs[Keys.STRICT_SCREEN_PINNING] = enabled
+        }
+    }
+
+    suspend fun updateBlockNotificationsDnd(enabled: Boolean) {
+        context.examDataStore.edit { prefs ->
+            prefs[Keys.BLOCK_NOTIFICATIONS_DND] = enabled
+        }
+    }
+
+    suspend fun updateMaxAllowedViolations(limit: Int) {
+        context.examDataStore.edit { prefs ->
+            prefs[Keys.MAX_ALLOWED_VIOLATIONS] = limit.coerceIn(1, 5)
+        }
+    }
+
+    suspend fun updateClearSessionCache(enabled: Boolean) {
+        context.examDataStore.edit { prefs ->
+            prefs[Keys.CLEAR_SESSION_CACHE] = enabled
+        }
+    }
+}

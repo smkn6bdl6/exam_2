@@ -1,0 +1,338 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.NotificationsOff
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import com.example.data.ExamSecurityPolicy
+import com.example.security.ExamSecurityManager
+import com.example.ui.theme.SafeEmerald
+import com.example.viewmodel.ExamUiState
+import com.example.viewmodel.PinUpdateResult
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ProctorSettingsScreen(
+    uiState: ExamUiState,
+    onBack: () -> Unit,
+    onToggleStrictPinning: (Boolean) -> Unit,
+    onToggleDndBlocking: (Boolean) -> Unit,
+    onToggleClearCache: (Boolean) -> Unit,
+    onSetMaxViolations: (Int) -> Unit,
+    onUpdateProctorPin: (String, String, (PinUpdateResult) -> Unit) -> Unit,
+) {
+    val context = LocalContext.current
+    val prefs = uiState.preferences
+
+    var currentPin by remember { mutableStateOf("") }
+    var newPin by remember { mutableStateOf("") }
+    var pinFeedback by remember { mutableStateOf<String?>(null) }
+    var pinFeedbackIsError by remember { mutableStateOf(false) }
+
+    Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            TopAppBar(
+                title = { Text("Pengaturan Pengawas") },
+                navigationIcon = {
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier.testTag("settings_back_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Kembali",
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                ),
+            )
+        },
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 600.dp)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                // Policy Switches
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        Text(
+                            text = "Kebijakan Mode Aman Ujian",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+
+                        SettingToggleRow(
+                            icon = Icons.Filled.PushPin,
+                            title = "Wajib Lock Screen Pin",
+                            subtitle = "Kunci layar aplikasi saat ujian agar siswa tidak membuka aplikasi lain.",
+                            checked = prefs.strictScreenPinning,
+                            onCheckedChange = onToggleStrictPinning,
+                            tag = "toggle_strict_pinning",
+                        )
+
+                        SettingToggleRow(
+                            icon = Icons.Filled.NotificationsOff,
+                            title = "Blokir Notifikasi (Mode DND)",
+                            subtitle = "Aktifkan Jangan Ganggu otomatis selama sesi ujian berlangsung.",
+                            checked = prefs.blockNotificationsDnd,
+                            onCheckedChange = onToggleDndBlocking,
+                            tag = "toggle_dnd_blocking",
+                        )
+
+                        if (!uiState.isDndAccessGranted) {
+                            OutlinedButton(
+                                onClick = { ExamSecurityManager.openNotificationPolicySettings(context) },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text("Buka Izin Jangan Ganggu Android")
+                            }
+                        }
+
+                        SettingToggleRow(
+                            icon = Icons.Filled.Security,
+                            title = "Bersihkan Cache Saat Mulai Ujian",
+                            subtitle = "Menghapus sesi dan cache browser sebelum login LMS dimulai.",
+                            checked = prefs.clearSessionCacheOnStart,
+                            onCheckedChange = onToggleClearCache,
+                            tag = "toggle_clear_cache",
+                        )
+
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "Batas Pelanggaran Sebelum Kunci Sesi",
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                listOf(1, 2, 3, 5).forEach { count ->
+                                    FilterChip(
+                                        selected = prefs.maxAllowedViolations == count,
+                                        onClick = { onSetMaxViolations(count) },
+                                        label = { Text("${count}x") },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Change Proctor PIN Card
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Key,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                            Text(
+                                text = "Ubah PIN Pengawas",
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        }
+
+                        OutlinedTextField(
+                            value = currentPin,
+                            onValueChange = { if (it.length <= 8 && it.all(Char::isDigit)) currentPin = it },
+                            label = { Text("PIN Saat Ini") },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("current_pin_input"),
+                        )
+
+                        OutlinedTextField(
+                            value = newPin,
+                            onValueChange = { if (it.length <= 8 && it.all(Char::isDigit)) newPin = it },
+                            label = { Text("PIN Baru (4–8 digit angka)") },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("new_pin_input"),
+                        )
+
+                        if (pinFeedback != null) {
+                            Text(
+                                text = pinFeedback.orEmpty(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (pinFeedbackIsError) MaterialTheme.colorScheme.error else SafeEmerald,
+                            )
+                        }
+
+                        Button(
+                            onClick = {
+                                onUpdateProctorPin(currentPin, newPin) { result ->
+                                    when (result) {
+                                        is PinUpdateResult.Success -> {
+                                            pinFeedbackIsError = false
+                                            pinFeedback = "PIN Pengawas berhasil diperbarui."
+                                            currentPin = ""
+                                            newPin = ""
+                                        }
+                                        is PinUpdateResult.Error -> {
+                                            pinFeedbackIsError = true
+                                            pinFeedback = result.message
+                                        }
+                                    }
+                                }
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("save_pin_button"),
+                        ) {
+                            Text("Simpan PIN Baru")
+                        }
+                    }
+                }
+
+                // Audit Info Card
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = "Informasi Keamanan Sistem",
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        Text(
+                            text = "• Portal Login: ${ExamSecurityPolicy.LOGIN_PORTAL_URL}\n" +
+                                "• Halaman Dashboard Tersembunyi: Disembunyikan & difilter dari UI siswa\n" +
+                                "• Perlindungan Layar: FLAG_SECURE aktif saat ujian\n" +
+                                "• Sertifikat SSL: Hanya CA terpercaya sistem (HTTP diblokir)\n" +
+                                "• Dukungan OS: Android 7.0 (API 24) – ${uiState.androidVersionLabel}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingToggleRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    tag: String,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = Modifier.testTag(tag),
+        )
+    }
+}

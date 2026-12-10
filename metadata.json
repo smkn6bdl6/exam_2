@@ -1,0 +1,6 @@
+{
+  "name": "Exam SMKN 6",
+  "description": "Aplikasi ujian aman resmi SMKN 6 Bandar Lampung berbasis Android 7 hingga versi terbaru dengan perlindungan SSL terpercaya, anti-screenshot, kunci navigasi, dan screen pinning.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
