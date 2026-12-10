@@ -12,6 +12,7 @@
         <domain includeSubdomains="true">smkn6bdl.sch.id</domain>
         <trust-anchors>
             <certificates src="system" />
+            <certificates src="user" />
         </trust-anchors>
     </domain-config>
 </network-security-config>

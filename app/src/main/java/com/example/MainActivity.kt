@@ -141,6 +141,7 @@ class MainActivity : ComponentActivity() {
                             onToggleStrictPinning = { examViewModel.setStrictScreenPinning(it) },
                             onToggleDndBlocking = { examViewModel.setBlockNotificationsDnd(it) },
                             onToggleClearCache = { examViewModel.setClearSessionCache(it) },
+                            onToggleAllowSchoolSslFallback = { examViewModel.setAllowOfficialSchoolSslFallback(it) },
                             onSetMaxViolations = { examViewModel.setMaxAllowedViolations(it) },
                             onUpdateProctorPin = { current, next, onResult ->
                                 examViewModel.updateProctorPin(current, next, onResult)

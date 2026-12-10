@@ -63,6 +63,7 @@ fun ProctorSettingsScreen(
     onToggleStrictPinning: (Boolean) -> Unit,
     onToggleDndBlocking: (Boolean) -> Unit,
     onToggleClearCache: (Boolean) -> Unit,
+    onToggleAllowSchoolSslFallback: (Boolean) -> Unit,
     onSetMaxViolations: (Int) -> Unit,
     onUpdateProctorPin: (String, String, (PinUpdateResult) -> Unit) -> Unit,
 ) {
@@ -162,6 +163,15 @@ fun ProctorSettingsScreen(
                             checked = prefs.clearSessionCacheOnStart,
                             onCheckedChange = onToggleClearCache,
                             tag = "toggle_clear_cache",
+                        )
+
+                        SettingToggleRow(
+                            icon = Icons.Filled.Security,
+                            title = "Kompatibilitas SSL Portal Sekolah",
+                            subtitle = "Izinkan membuka halaman login resmi sekolah jika sertifikat server belum dikenali CA bawaan perangkat.",
+                            checked = prefs.allowOfficialSchoolSslFallback,
+                            onCheckedChange = onToggleAllowSchoolSslFallback,
+                            tag = "toggle_school_ssl_fallback",
                         )
 
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

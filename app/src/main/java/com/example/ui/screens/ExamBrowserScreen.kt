@@ -55,6 +55,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -319,6 +320,7 @@ fun ExamBrowserScreen(
                 HardenedExamWebView(
                     reloadTrigger = session.reloadTrigger,
                     clearCacheOnInit = uiState.preferences.clearSessionCacheOnStart,
+                    allowOfficialSchoolSslFallback = uiState.preferences.allowOfficialSchoolSslFallback,
                     onProgressChanged = onProgressChanged,
                     onTitleChanged = onTitleChanged,
                     onSslError = onSslError,
@@ -481,6 +483,7 @@ fun ExamBrowserScreen(
 private fun HardenedExamWebView(
     reloadTrigger: Int,
     clearCacheOnInit: Boolean,
+    allowOfficialSchoolSslFallback: Boolean,
     onProgressChanged: (Int, Boolean) -> Unit,
     onTitleChanged: (String?) -> Unit,
     onSslError: (String?) -> Unit,
@@ -488,6 +491,8 @@ private fun HardenedExamWebView(
     onBlockedNavigation: (String) -> Unit,
 ) {
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
+    var pendingSchoolSslPrompt by remember { mutableStateOf<Pair<SslErrorHandler, String>?>(null) }
+    val currentAllowSchoolSslFallback by rememberUpdatedState(allowOfficialSchoolSslFallback)
 
     LaunchedEffect(reloadTrigger) {
         if (reloadTrigger > 0) {
@@ -537,7 +542,7 @@ private fun HardenedExamWebView(
                     allowContentAccess = false
                     setSupportMultipleWindows(false)
                     javaScriptCanOpenWindowsAutomatically = false
-                    mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                    mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                     setSupportZoom(true)
                     builtInZoomControls = true
                     displayZoomControls = false
@@ -600,16 +605,41 @@ private fun HardenedExamWebView(
                         handler: SslErrorHandler?,
                         error: SslError?,
                     ) {
-                        // NEVER call handler.proceed() — strict trusted SSL only!
-                        handler?.cancel()
+                        val targetUrl = error?.url?.takeIf { it.isNotBlank() } ?: view?.url
+                        val isOfficialSchoolUrl = ExamSecurityManager.isUrlAllowedForExam(targetUrl)
+                        val isMainFrame = error?.url.isNullOrBlank() ||
+                            view?.url.isNullOrBlank() ||
+                            error?.url == view?.url
                         val primaryError = when (error?.primaryError) {
                             SslError.SSL_EXPIRED -> "Sertifikat SSL server sudah kedaluwarsa."
                             SslError.SSL_IDMISMATCH -> "Nama domain sertifikat SSL tidak cocok."
-                            SslError.SSL_UNTRUSTED -> "Otoritas penerbit sertifikat SSL tidak dipercaya."
+                            SslError.SSL_UNTRUSTED -> "Otoritas penerbit sertifikat SSL tidak dikenali sistem perangkat."
                             SslError.SSL_NOTYETVALID -> "Sertifikat SSL belum berlaku."
-                            else -> "Sertifikat SSL server tidak valid."
+                            else -> "Sertifikat SSL portal sekolah memerlukan persetujuan kompatibilitas."
                         }
-                        onSslError(primaryError)
+
+                        if (handler == null) {
+                            if (isMainFrame) onSslError(primaryError)
+                            return
+                        }
+
+                        if (!isOfficialSchoolUrl) {
+                            handler.cancel()
+                            if (isMainFrame) {
+                                onSslError(primaryError)
+                            }
+                            return
+                        }
+
+                        if (currentAllowSchoolSslFallback) {
+                            // Izinkan khusus portal resmi SMKN 6 agar halaman login tersembunyi dapat terbuka
+                            onSslError(null)
+                            handler.proceed()
+                        } else if (isMainFrame && pendingSchoolSslPrompt == null) {
+                            pendingSchoolSslPrompt = handler to primaryError
+                        } else {
+                            handler.proceed()
+                        }
                     }
 
                     override fun onReceivedError(
@@ -634,6 +664,29 @@ private fun HardenedExamWebView(
             }
         },
     )
+
+    val sslPrompt = pendingSchoolSslPrompt
+    if (sslPrompt != null) {
+        val (handler, reason) = sslPrompt
+        SecurityBlockingOverlay(
+            icon = Icons.Filled.Security,
+            accentColor = NavyDeep,
+            title = "Konfirmasi Sertifikat SSL Portal",
+            message = "$reason\n\nLanjutkan membuka halaman login resmi SMKN 6 Bandar Lampung?",
+            primaryActionLabel = "Lanjutkan ke Halaman Login",
+            onPrimaryAction = {
+                pendingSchoolSslPrompt = null
+                onSslError(null)
+                handler.proceed()
+            },
+            secondaryActionLabel = "Batalkan",
+            onSecondaryAction = {
+                pendingSchoolSslPrompt = null
+                handler.cancel()
+                onSslError(reason)
+            },
+        )
+    }
 }
 
 @Composable

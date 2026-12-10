@@ -98,7 +98,8 @@ fun SecurityReadinessScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val sslBlocked = uiState.sslCheckResult is SslCheckResult.Untrusted
+    val sslBlocked = uiState.sslCheckResult is SslCheckResult.Untrusted &&
+        !uiState.preferences.allowOfficialSchoolSslFallback
     val canStartExam = !uiState.isMultiWindowDetected &&
         !uiState.isExternalDisplayDetected &&
         !sslBlocked &&
@@ -156,6 +157,7 @@ fun SecurityReadinessScreen(
                 // 1. SSL Verification Card
                 SslVerificationCard(
                     sslResult = uiState.sslCheckResult,
+                    allowSchoolSslFallback = uiState.preferences.allowOfficialSchoolSslFallback,
                     onRetry = onRunPreflight,
                 )
 
@@ -324,6 +326,7 @@ fun SecurityReadinessScreen(
 @Composable
 private fun SslVerificationCard(
     sslResult: SslCheckResult,
+    allowSchoolSslFallback: Boolean,
     onRetry: () -> Unit,
 ) {
     val (containerColor, contentColor, titleText) = when (sslResult) {
@@ -332,11 +335,19 @@ private fun SslVerificationCard(
             OnSafeEmeraldContainer,
             "Sertifikat SSL Terpercaya",
         )
-        is SslCheckResult.Untrusted -> Triple(
-            AlertCrimsonContainer,
-            OnAlertCrimsonContainer,
-            "Sertifikat SSL Ditolak",
-        )
+        is SslCheckResult.Untrusted -> if (allowSchoolSslFallback) {
+            Triple(
+                GoldContainer,
+                OnGoldContainer,
+                "Mode Kompatibilitas SSL Portal Resmi",
+            )
+        } else {
+            Triple(
+                AlertCrimsonContainer,
+                OnAlertCrimsonContainer,
+                "Sertifikat SSL Ditolak",
+            )
+        }
         is SslCheckResult.Offline -> Triple(
             GoldContainer,
             OnGoldContainer,
@@ -414,8 +425,13 @@ private fun SslVerificationCard(
                     )
                 }
                 is SslCheckResult.Untrusted -> {
+                    val message = if (allowSchoolSslFallback) {
+                        "${sslResult.reason}. Mode kompatibilitas SSL portal sekolah aktif agar halaman login tersembunyi tetap dapat dibuka."
+                    } else {
+                        sslResult.reason
+                    }
                     Text(
-                        text = sslResult.reason,
+                        text = message,
                         style = MaterialTheme.typography.bodySmall,
                         color = contentColor,
                     )

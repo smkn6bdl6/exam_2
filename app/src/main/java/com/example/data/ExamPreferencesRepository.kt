@@ -16,7 +16,7 @@ private val Context.examDataStore: DataStore<Preferences> by preferencesDataStor
 object ExamSecurityPolicy {
     const val LOGIN_PORTAL_URL = "https://lms.smkn6-bdl.sch.id"
     const val HIDDEN_DASHBOARD_HOST = "lms.smkn6-bdl.sch.id"
-    val ALLOWED_EXAM_HOSTS = setOf("lms.smkn6-bdl.sch.id", "lms.smkn6bdl.sch.id")
+    val ALLOWED_EXAM_HOSTS = setOf("smkn6-bdl.sch.id", "smkn6bdl.sch.id")
     const val DEFAULT_PROCTOR_PIN = "Esemk4_6"
     const val MIN_PROCTOR_PIN_LENGTH = 4
     const val MAX_PROCTOR_PIN_LENGTH = 24
@@ -27,6 +27,7 @@ data class ExamPreferences(
     val strictScreenPinning: Boolean = true,
     val blockNotificationsDnd: Boolean = true,
     val strictSslVerification: Boolean = true,
+    val allowOfficialSchoolSslFallback: Boolean = true,
     val maxAllowedViolations: Int = 3,
     val clearSessionCacheOnStart: Boolean = true,
 )
@@ -38,6 +39,7 @@ class ExamPreferencesRepository(private val context: Context) {
         val STRICT_SCREEN_PINNING = booleanPreferencesKey("strict_screen_pinning")
         val BLOCK_NOTIFICATIONS_DND = booleanPreferencesKey("block_notifications_dnd")
         val STRICT_SSL_VERIFICATION = booleanPreferencesKey("strict_ssl_verification")
+        val ALLOW_SCHOOL_SSL_FALLBACK = booleanPreferencesKey("allow_school_ssl_fallback")
         val MAX_ALLOWED_VIOLATIONS = intPreferencesKey("max_allowed_violations")
         val CLEAR_SESSION_CACHE = booleanPreferencesKey("clear_session_cache")
     }
@@ -48,6 +50,7 @@ class ExamPreferencesRepository(private val context: Context) {
             strictScreenPinning = prefs[Keys.STRICT_SCREEN_PINNING] ?: true,
             blockNotificationsDnd = prefs[Keys.BLOCK_NOTIFICATIONS_DND] ?: true,
             strictSslVerification = prefs[Keys.STRICT_SSL_VERIFICATION] ?: true,
+            allowOfficialSchoolSslFallback = prefs[Keys.ALLOW_SCHOOL_SSL_FALLBACK] ?: true,
             maxAllowedViolations = (prefs[Keys.MAX_ALLOWED_VIOLATIONS] ?: 3).coerceIn(1, 5),
             clearSessionCacheOnStart = prefs[Keys.CLEAR_SESSION_CACHE] ?: true,
         )
@@ -80,6 +83,12 @@ class ExamPreferencesRepository(private val context: Context) {
     suspend fun updateClearSessionCache(enabled: Boolean) {
         context.examDataStore.edit { prefs ->
             prefs[Keys.CLEAR_SESSION_CACHE] = enabled
+        }
+    }
+
+    suspend fun updateAllowOfficialSchoolSslFallback(enabled: Boolean) {
+        context.examDataStore.edit { prefs ->
+            prefs[Keys.ALLOW_SCHOOL_SSL_FALLBACK] = enabled
         }
     }
 }

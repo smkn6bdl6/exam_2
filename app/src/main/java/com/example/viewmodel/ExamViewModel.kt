@@ -333,6 +333,10 @@ class ExamViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { repository.updateClearSessionCache(enabled) }
     }
 
+    fun setAllowOfficialSchoolSslFallback(enabled: Boolean) {
+        viewModelScope.launch { repository.updateAllowOfficialSchoolSslFallback(enabled) }
+    }
+
     private fun startExamTimer() {
         timerJob?.cancel()
         timerJob = viewModelScope.launch {
