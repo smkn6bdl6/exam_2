@@ -14,12 +14,12 @@ import kotlinx.coroutines.flow.map
 private val Context.examDataStore: DataStore<Preferences> by preferencesDataStore(name = "exam_smkn6_prefs")
 
 object ExamSecurityPolicy {
-    const val LOGIN_PORTAL_URL = "https://lms.smkn6bdl.sch.id"
+    const val LOGIN_PORTAL_URL = "https://lms.smkn6-bdl.sch.id"
     const val HIDDEN_DASHBOARD_HOST = "lms.smkn6-bdl.sch.id"
-    const val ALLOWED_EXAM_HOST = "lms.smkn6bdl.sch.id"
-    const val DEFAULT_PROCTOR_PIN = "6006"
+    val ALLOWED_EXAM_HOSTS = setOf("lms.smkn6-bdl.sch.id", "lms.smkn6bdl.sch.id")
+    const val DEFAULT_PROCTOR_PIN = "Esemk4_6"
     const val MIN_PROCTOR_PIN_LENGTH = 4
-    const val MAX_PROCTOR_PIN_LENGTH = 8
+    const val MAX_PROCTOR_PIN_LENGTH = 24
 }
 
 data class ExamPreferences(

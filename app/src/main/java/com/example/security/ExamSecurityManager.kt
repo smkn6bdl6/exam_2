@@ -51,8 +51,7 @@ object ExamSecurityManager {
     /**
      * Validates URL against strict exam policy:
      * - HTTPS only
-     * - Explicitly blocks hidden dashboard host (lms.smkn6-bdl.sch.id)
-     * - Allows only official portal host (lms.smkn6bdl.sch.id)
+     * - Allows only official SMKN 6 LMS portal hosts (including hidden login portal lms.smkn6-bdl.sch.id)
      */
     fun isUrlAllowedForExam(rawUrl: String?): Boolean {
         if (rawUrl.isNullOrBlank()) return false
@@ -61,14 +60,10 @@ object ExamSecurityManager {
         val host = uri.host?.lowercase(Locale.ROOT) ?: return false
 
         if (scheme != "https") return false
-        if (host == ExamSecurityPolicy.HIDDEN_DASHBOARD_HOST ||
-            host.endsWith(".${ExamSecurityPolicy.HIDDEN_DASHBOARD_HOST}")
-        ) {
-            return false
-        }
 
-        return host == ExamSecurityPolicy.ALLOWED_EXAM_HOST ||
-            host.endsWith(".${ExamSecurityPolicy.ALLOWED_EXAM_HOST}")
+        return ExamSecurityPolicy.ALLOWED_EXAM_HOSTS.any { allowedHost ->
+            host == allowedHost || host.endsWith(".$allowedHost")
+        }
     }
 
     /**

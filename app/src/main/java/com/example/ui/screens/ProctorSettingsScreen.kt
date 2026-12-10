@@ -212,11 +212,11 @@ fun ProctorSettingsScreen(
 
                         OutlinedTextField(
                             value = currentPin,
-                            onValueChange = { if (it.length <= 8 && it.all(Char::isDigit)) currentPin = it },
+                            onValueChange = { if (it.length <= 24 && it.none(Char::isWhitespace)) currentPin = it },
                             label = { Text("PIN Saat Ini") },
                             singleLine = true,
                             visualTransformation = PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("current_pin_input"),
@@ -224,11 +224,11 @@ fun ProctorSettingsScreen(
 
                         OutlinedTextField(
                             value = newPin,
-                            onValueChange = { if (it.length <= 8 && it.all(Char::isDigit)) newPin = it },
-                            label = { Text("PIN Baru (4–8 digit angka)") },
+                            onValueChange = { if (it.length <= 24 && it.none(Char::isWhitespace)) newPin = it },
+                            label = { Text("PIN Baru (4–24 karakter tanpa spasi)") },
                             singleLine = true,
                             visualTransformation = PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("new_pin_input"),
@@ -285,8 +285,8 @@ fun ProctorSettingsScreen(
                             style = MaterialTheme.typography.titleSmall,
                         )
                         Text(
-                            text = "• Portal Login: ${ExamSecurityPolicy.LOGIN_PORTAL_URL}\n" +
-                                "• Halaman Dashboard Tersembunyi: Disembunyikan & difilter dari UI siswa\n" +
+                            text = "• Portal Login: Koneksi SSL tersembunyi ke Portal Resmi LMS SMKN 6\n" +
+                                "• Perlindungan Dashboard: Alamat portal disembunyikan & difilter dari UI siswa\n" +
                                 "• Perlindungan Layar: FLAG_SECURE aktif saat ujian\n" +
                                 "• Sertifikat SSL: Hanya CA terpercaya sistem (HTTP diblokir)\n" +
                                 "• Dukungan OS: Android 7.0 (API 24) – ${uiState.androidVersionLabel}",

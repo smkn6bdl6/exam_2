@@ -400,7 +400,7 @@ private fun SslVerificationCard(
             }
 
             Text(
-                text = "Target: ${ExamSecurityPolicy.LOGIN_PORTAL_URL}",
+                text = "Portal Resmi LMS SMKN 6 (Koneksi Tersembunyi)",
                 style = MaterialTheme.typography.labelSmall,
                 color = contentColor,
             )
@@ -435,7 +435,7 @@ private fun SslVerificationCard(
                 }
                 else -> {
                     Text(
-                        text = "Memverifikasi rantai sertifikat TLS sistem untuk ${ExamSecurityPolicy.ALLOWED_EXAM_HOST}…",
+                        text = "Memverifikasi rantai sertifikat TLS sistem untuk portal ujian resmi…",
                         style = MaterialTheme.typography.bodySmall,
                         color = contentColor,
                     )

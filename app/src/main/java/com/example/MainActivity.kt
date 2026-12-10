@@ -150,16 +150,9 @@ class MainActivity : ComponentActivity() {
                 }
 
                 if (showProctorSettingsGate) {
-                    val isDefaultPin = uiState.preferences.proctorPin == ExamSecurityPolicy.DEFAULT_PROCTOR_PIN
-                    val subtitle = if (isDefaultPin) {
-                        "Masukkan PIN Pengawas untuk mengakses konfigurasi keamanan. (PIN awal bawaan: ${ExamSecurityPolicy.DEFAULT_PROCTOR_PIN})"
-                    } else {
-                        "Masukkan PIN Pengawas untuk mengakses konfigurasi keamanan."
-                    }
-
                     ProctorPinDialog(
                         title = "Akses Pengawas",
-                        subtitle = subtitle,
+                        subtitle = "Masukkan PIN Pengawas untuk mengakses konfigurasi keamanan ujian.",
                         confirmLabel = "Masuk",
                         isError = proctorGateError != null,
                         errorMessage = proctorGateError,

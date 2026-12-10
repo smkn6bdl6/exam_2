@@ -2,6 +2,7 @@ package com.example
 
 import com.example.data.ExamSecurityPolicy
 import com.example.security.ExamSecurityManager
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -9,16 +10,21 @@ import org.junit.Test
 class ExamSecurityPolicyTest {
 
     @Test
-    fun allowsOfficialLmsLoginPortalOverHttps() {
-        assertTrue(ExamSecurityManager.isUrlAllowedForExam(ExamSecurityPolicy.LOGIN_PORTAL_URL))
-        assertTrue(ExamSecurityManager.isUrlAllowedForExam("https://lms.smkn6bdl.sch.id/login/index.php"))
+    fun hiddenLoginPortalAndDefaultProctorPinMatchPolicy() {
+        assertEquals("https://lms.smkn6-bdl.sch.id", ExamSecurityPolicy.LOGIN_PORTAL_URL)
+        assertEquals("Esemk4_6", ExamSecurityPolicy.DEFAULT_PROCTOR_PIN)
+    }
+
+    @Test
+    fun allowsOfficialLmsLoginPortalsOverHttps() {
+        assertTrue(ExamSecurityManager.isUrlAllowedForExam("https://lms.smkn6-bdl.sch.id"))
+        assertTrue(ExamSecurityManager.isUrlAllowedForExam("https://lms.smkn6-bdl.sch.id/login/index.php"))
         assertTrue(ExamSecurityManager.isUrlAllowedForExam("https://lms.smkn6bdl.sch.id/mod/quiz/view.php?id=12"))
     }
 
     @Test
-    fun blocksHiddenDashboardUrlAndNonHttpsSchemes() {
-        assertFalse(ExamSecurityManager.isUrlAllowedForExam("https://lms.smkn6-bdl.sch.id"))
-        assertFalse(ExamSecurityManager.isUrlAllowedForExam("https://lms.smkn6-bdl.sch.id/my/"))
+    fun blocksNonHttpsAndExternalUrls() {
+        assertFalse(ExamSecurityManager.isUrlAllowedForExam("http://lms.smkn6-bdl.sch.id"))
         assertFalse(ExamSecurityManager.isUrlAllowedForExam("http://lms.smkn6bdl.sch.id"))
         assertFalse(ExamSecurityManager.isUrlAllowedForExam("https://google.com"))
         assertFalse(ExamSecurityManager.isUrlAllowedForExam("intent://scan/#Intent;end"))

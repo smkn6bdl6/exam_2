@@ -115,15 +115,15 @@ fun ProctorPinDialog(
                 OutlinedTextField(
                     value = pinInput,
                     onValueChange = { value ->
-                        if (value.length <= 8 && value.all { it.isDigit() }) {
+                        if (value.length <= 24 && value.none { it.isWhitespace() }) {
                             pinInput = value
                         }
                     },
                     label = { Text("Masukkan PIN Pengawas") },
-                    placeholder = { Text("••••") },
+                    placeholder = { Text("••••••••") },
                     singleLine = true,
                     isError = isError,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     visualTransformation = if (showPin) {
                         VisualTransformation.None
                     } else {

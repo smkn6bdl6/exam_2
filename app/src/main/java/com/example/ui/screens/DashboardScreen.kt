@@ -236,7 +236,7 @@ fun DashboardScreen(
                         )
 
                         Text(
-                            text = "Masuk ke halaman login resmi ${ExamSecurityPolicy.LOGIN_PORTAL_URL} dengan pengamanan sertifikat SSL terpercaya dan proteksi anti-kecurangan penuh.",
+                            text = "Masuk ke halaman login tersembunyi Portal LMS SMK Negeri 6 Bandar Lampung dengan pengamanan sertifikat SSL sistem terpercaya dan proteksi anti-kecurangan penuh.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

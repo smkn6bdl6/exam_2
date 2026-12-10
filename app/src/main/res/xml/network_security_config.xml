@@ -8,6 +8,7 @@
     </base-config>
 
     <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">smkn6-bdl.sch.id</domain>
         <domain includeSubdomains="true">smkn6bdl.sch.id</domain>
         <trust-anchors>
             <certificates src="system" />

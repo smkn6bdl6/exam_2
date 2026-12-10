@@ -210,7 +210,10 @@ class ExamViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateWebPageTitle(title: String?) {
         if (title.isNullOrBlank()) return
-        val sanitized = if (title.contains(ExamSecurityPolicy.HIDDEN_DASHBOARD_HOST, ignoreCase = true)) {
+        val containsHiddenHost = ExamSecurityPolicy.ALLOWED_EXAM_HOSTS.any { host ->
+            title.contains(host, ignoreCase = true)
+        } || title.startsWith("http", ignoreCase = true)
+        val sanitized = if (containsHiddenHost) {
             "Portal Ujian Aman SMKN 6"
         } else {
             title
@@ -303,9 +306,9 @@ class ExamViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         if (trimmedNew.length !in ExamSecurityPolicy.MIN_PROCTOR_PIN_LENGTH..ExamSecurityPolicy.MAX_PROCTOR_PIN_LENGTH ||
-            !trimmedNew.all { it.isDigit() }
+            trimmedNew.any { it.isWhitespace() }
         ) {
-            onResult(PinUpdateResult.Error("PIN baru harus berupa 4–8 digit angka."))
+            onResult(PinUpdateResult.Error("PIN baru harus 4–24 karakter tanpa spasi."))
             return
         }
         viewModelScope.launch {
