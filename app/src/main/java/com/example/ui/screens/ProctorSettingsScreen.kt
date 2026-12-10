@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Security
@@ -64,6 +65,8 @@ fun ProctorSettingsScreen(
     onToggleDndBlocking: (Boolean) -> Unit,
     onToggleClearCache: (Boolean) -> Unit,
     onToggleAllowSchoolSslFallback: (Boolean) -> Unit,
+    onToggleGeofenceEnabled: (Boolean) -> Unit,
+    onSetGeofenceRadiusMeters: (Int) -> Unit,
     onSetMaxViolations: (Int) -> Unit,
     onUpdateProctorPin: (String, String, (PinUpdateResult) -> Unit) -> Unit,
     onUpdateExitPassword: (String, String, (PinUpdateResult) -> Unit) -> Unit,
@@ -179,6 +182,36 @@ fun ProctorSettingsScreen(
                             onCheckedChange = onToggleAllowSchoolSslFallback,
                             tag = "toggle_school_ssl_fallback",
                         )
+
+                        SettingToggleRow(
+                            icon = Icons.Filled.LocationOn,
+                            title = "Batasi Lokasi Area SMKN 6",
+                            subtitle = "Siswa wajib berada dalam radius area sekolah (${ExamSecurityPolicy.SCHOOL_LATITUDE}, ${ExamSecurityPolicy.SCHOOL_LONGITUDE}).",
+                            checked = prefs.geofenceEnabled,
+                            onCheckedChange = onToggleGeofenceEnabled,
+                            tag = "toggle_geofence_enabled",
+                        )
+
+                        if (prefs.geofenceEnabled) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    text = "Radius Area Sekolah",
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    listOf(250, 500, 1000).forEach { meters ->
+                                        FilterChip(
+                                            selected = prefs.geofenceRadiusMeters.toInt() == meters,
+                                            onClick = { onSetGeofenceRadiusMeters(meters) },
+                                            label = { Text("${meters} m") },
+                                        )
+                                    }
+                                }
+                            }
+                        }
 
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
@@ -388,6 +421,7 @@ fun ProctorSettingsScreen(
                         Text(
                             text = "• Portal Login: Koneksi SSL tersembunyi ke Portal Resmi LMS SMKN 6\n" +
                                 "• Perlindungan Dashboard: Alamat portal disembunyikan & difilter dari UI siswa\n" +
+                                "• Lokasi Ujian: ${ExamSecurityPolicy.SCHOOL_LATITUDE}, ${ExamSecurityPolicy.SCHOOL_LONGITUDE} (Radius ${prefs.geofenceRadiusMeters.toInt()} m)\n" +
                                 "• Perlindungan Layar: FLAG_SECURE aktif saat ujian\n" +
                                 "• Sertifikat SSL: Hanya CA terpercaya sistem (HTTP diblokir)\n" +
                                 "• Dukungan OS: Android 7.0 (API 24) – ${uiState.androidVersionLabel}",

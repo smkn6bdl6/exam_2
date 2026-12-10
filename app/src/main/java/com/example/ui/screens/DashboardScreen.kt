@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.PushPin
@@ -109,6 +110,11 @@ fun DashboardScreen(
             title = "Blokir Notifikasi Selama Ujian",
             subtitle = "Membisukan notifikasi masuk dan menutup akses panel notifikasi saat ujian.",
             icon = Icons.Filled.NotificationsOff,
+        ),
+        SecurityFeatureItem(
+            title = "Area Sekolah SMKN 6 (Radius 500 m)",
+            subtitle = "Aplikasi memvalidasi posisi GPS berada dalam radius 500 meter dari kampus SMKN 6 Bandar Lampung.",
+            icon = Icons.Filled.LocationOn,
         ),
     )
 

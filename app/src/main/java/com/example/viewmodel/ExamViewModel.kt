@@ -8,6 +8,8 @@ import com.example.data.ExamPreferences
 import com.example.data.ExamPreferencesRepository
 import com.example.data.ExamSecurityPolicy
 import com.example.security.ExamSecurityManager
+import com.example.security.GeofenceCheckResult
+import com.example.security.SchoolGeofenceManager
 import com.example.security.SslCheckResult
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -28,6 +30,8 @@ enum class ViolationType(val label: String) {
     EXTERNAL_DISPLAY("Layar Eksternal / Mirroring Terdeteksi"),
     BLOCKED_NAVIGATION("Percobaan Membuka Tautan / Tab Terlarang"),
     SSL_UNTRUSTED("Sertifikat SSL Tidak Terpercaya"),
+    OUTSIDE_SCHOOL_AREA("Di Luar Area Sekolah (Radius 500 m)"),
+    MOCK_LOCATION("Lokasi Palsu / Fake GPS Terdeteksi"),
 }
 
 data class SecurityViolation(
@@ -54,6 +58,7 @@ data class ExamSessionState(
 data class ExamUiState(
     val preferences: ExamPreferences = ExamPreferences(),
     val sslCheckResult: SslCheckResult = SslCheckResult.Idle,
+    val geofenceCheckResult: GeofenceCheckResult = GeofenceCheckResult.Idle,
     val isNetworkConnected: Boolean = true,
     val isScreenPinned: Boolean = false,
     val isDndAccessGranted: Boolean = false,
@@ -112,6 +117,28 @@ class ExamViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val result = ExamSecurityManager.verifyTrustedSslCertificate(ExamSecurityPolicy.LOGIN_PORTAL_URL)
             _uiState.update { it.copy(sslCheckResult = result) }
+        }
+        refreshGeofenceCheck(showLoadingIndicator = true)
+    }
+
+    fun refreshGeofenceCheck(showLoadingIndicator: Boolean = false) {
+        val prefs = _uiState.value.preferences
+        if (!prefs.geofenceEnabled) {
+            _uiState.update { it.copy(geofenceCheckResult = GeofenceCheckResult.DisabledByProctor) }
+            return
+        }
+        if (showLoadingIndicator || _uiState.value.geofenceCheckResult is GeofenceCheckResult.Idle) {
+            _uiState.update { it.copy(geofenceCheckResult = GeofenceCheckResult.Checking) }
+        }
+        viewModelScope.launch {
+            val context = getApplication<Application>().applicationContext
+            val result = SchoolGeofenceManager.verifySchoolGeofence(
+                context = context,
+                schoolLatitude = ExamSecurityPolicy.SCHOOL_LATITUDE,
+                schoolLongitude = ExamSecurityPolicy.SCHOOL_LONGITUDE,
+                radiusMeters = _uiState.value.preferences.geofenceRadiusMeters,
+            )
+            _uiState.update { it.copy(geofenceCheckResult = result) }
         }
     }
 
@@ -361,6 +388,18 @@ class ExamViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setAllowOfficialSchoolSslFallback(enabled: Boolean) {
         viewModelScope.launch { repository.updateAllowOfficialSchoolSslFallback(enabled) }
+    }
+
+    fun setGeofenceEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.updateGeofenceEnabled(enabled)
+        }
+    }
+
+    fun setGeofenceRadiusMeters(radiusMeters: Int) {
+        viewModelScope.launch {
+            repository.updateGeofenceRadiusMeters(radiusMeters)
+        }
     }
 
     private fun startExamTimer() {

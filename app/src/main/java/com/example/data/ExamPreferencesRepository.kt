@@ -21,6 +21,9 @@ object ExamSecurityPolicy {
     const val DEFAULT_EXAM_EXIT_PASSWORD = "10809707"
     const val MIN_PROCTOR_PIN_LENGTH = 4
     const val MAX_PROCTOR_PIN_LENGTH = 24
+    const val SCHOOL_LATITUDE = -5.472111
+    const val SCHOOL_LONGITUDE = 105.245624
+    const val SCHOOL_GEOFENCE_RADIUS_METERS = 500.0
 }
 
 data class ExamPreferences(
@@ -32,6 +35,8 @@ data class ExamPreferences(
     val allowOfficialSchoolSslFallback: Boolean = true,
     val maxAllowedViolations: Int = 3,
     val clearSessionCacheOnStart: Boolean = true,
+    val geofenceEnabled: Boolean = true,
+    val geofenceRadiusMeters: Double = ExamSecurityPolicy.SCHOOL_GEOFENCE_RADIUS_METERS,
 )
 
 class ExamPreferencesRepository(private val context: Context) {
@@ -45,6 +50,8 @@ class ExamPreferencesRepository(private val context: Context) {
         val ALLOW_SCHOOL_SSL_FALLBACK = booleanPreferencesKey("allow_school_ssl_fallback")
         val MAX_ALLOWED_VIOLATIONS = intPreferencesKey("max_allowed_violations")
         val CLEAR_SESSION_CACHE = booleanPreferencesKey("clear_session_cache")
+        val GEOFENCE_ENABLED = booleanPreferencesKey("geofence_enabled")
+        val GEOFENCE_RADIUS_METERS = intPreferencesKey("geofence_radius_meters")
     }
 
     val preferencesFlow: Flow<ExamPreferences> = context.examDataStore.data.map { prefs ->
@@ -58,6 +65,10 @@ class ExamPreferencesRepository(private val context: Context) {
             allowOfficialSchoolSslFallback = prefs[Keys.ALLOW_SCHOOL_SSL_FALLBACK] ?: true,
             maxAllowedViolations = (prefs[Keys.MAX_ALLOWED_VIOLATIONS] ?: 3).coerceIn(1, 5),
             clearSessionCacheOnStart = prefs[Keys.CLEAR_SESSION_CACHE] ?: true,
+            geofenceEnabled = prefs[Keys.GEOFENCE_ENABLED] ?: true,
+            geofenceRadiusMeters = (prefs[Keys.GEOFENCE_RADIUS_METERS] ?: 500)
+                .coerceIn(100, 2000)
+                .toDouble(),
         )
     }
 
@@ -100,6 +111,18 @@ class ExamPreferencesRepository(private val context: Context) {
     suspend fun updateExamExitPassword(newPassword: String) {
         context.examDataStore.edit { prefs ->
             prefs[Keys.EXAM_EXIT_PASSWORD] = newPassword
+        }
+    }
+
+    suspend fun updateGeofenceEnabled(enabled: Boolean) {
+        context.examDataStore.edit { prefs ->
+            prefs[Keys.GEOFENCE_ENABLED] = enabled
+        }
+    }
+
+    suspend fun updateGeofenceRadiusMeters(radiusMeters: Int) {
+        context.examDataStore.edit { prefs ->
+            prefs[Keys.GEOFENCE_RADIUS_METERS] = radiusMeters.coerceIn(100, 2000)
         }
     }
 }

@@ -72,6 +72,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.data.ExamSecurityPolicy
 import com.example.security.ExamSecurityManager
+import com.example.security.GeofenceCheckResult
+import com.example.security.SchoolGeofenceManager
 import com.example.ui.components.ProctorPinDialog
 import com.example.ui.components.formatElapsedSeconds
 import com.example.ui.theme.AlertCrimson
@@ -89,6 +91,7 @@ import kotlinx.coroutines.delay
 fun ExamBrowserScreen(
     uiState: ExamUiState,
     onRefreshSnapshot: () -> Unit,
+    onRefreshGeofence: () -> Unit,
     onReEngagePinning: (Activity) -> Unit,
     onRecordViolation: (ViolationType, String) -> Unit,
     onBlockedNotice: (String) -> Unit,
@@ -141,8 +144,9 @@ fun ExamBrowserScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // Continuous anti-cheat polling for Screen Pinning, Multi-Window, and External Displays
-    LaunchedEffect(session.isActive) {
+    // Continuous anti-cheat polling for Screen Pinning, Multi-Window, External Displays, and School Geofence
+    LaunchedEffect(session.isActive, uiState.preferences.geofenceEnabled) {
+        var tickCount = 0
         while (session.isActive) {
             onRefreshSnapshot()
             activity?.let { act ->
@@ -153,6 +157,10 @@ fun ExamBrowserScreen(
                     )
                 }
             }
+            if (uiState.preferences.geofenceEnabled && tickCount % 10 == 0) {
+                onRefreshGeofence()
+            }
+            tickCount++
             delay(1500L)
         }
     }
@@ -430,7 +438,59 @@ fun ExamBrowserScreen(
                         lastPinGraceStartMs = System.currentTimeMillis()
                         activity?.let { onReEngagePinning(it) }
                     },
-                    secondaryActionLabel = "Keluar (PIN Pengawas)",
+                    secondaryActionLabel = "Keluar Ujian",
+                    onSecondaryAction = {
+                        exitPinError = null
+                        showExitPinDialog = true
+                    },
+                )
+            }
+
+            uiState.preferences.geofenceEnabled &&
+                uiState.geofenceCheckResult is GeofenceCheckResult.MockLocationDetected -> {
+                SecurityBlockingOverlay(
+                    icon = Icons.Filled.Block,
+                    accentColor = AlertCrimson,
+                    title = "Lokasi Palsu (Fake GPS) Terdeteksi",
+                    message = "Nonaktifkan aplikasi Fake GPS / Mock Location agar Anda dapat melanjutkan ujian di area SMKN 6 Bandar Lampung.",
+                    primaryActionLabel = "Periksa Lokasi Ulang",
+                    onPrimaryAction = onRefreshGeofence,
+                    secondaryActionLabel = "Keluar Ujian",
+                    onSecondaryAction = {
+                        exitPinError = null
+                        showExitPinDialog = true
+                    },
+                )
+            }
+
+            uiState.preferences.geofenceEnabled &&
+                uiState.geofenceCheckResult is GeofenceCheckResult.OutsideRadius -> {
+                val outside = uiState.geofenceCheckResult
+                SecurityBlockingOverlay(
+                    icon = Icons.Filled.Block,
+                    accentColor = AlertCrimson,
+                    title = "Di Luar Radius Area Sekolah",
+                    message = "Posisi Anda terdeteksi ${outside.distanceMeters.toInt()} meter dari SMKN 6 Bandar Lampung (batas maksimal ${outside.radiusMeters.toInt()} meter). Kembali ke area sekolah untuk melanjutkan ujian.",
+                    primaryActionLabel = "Periksa Lokasi Ulang",
+                    onPrimaryAction = onRefreshGeofence,
+                    secondaryActionLabel = "Keluar Ujian",
+                    onSecondaryAction = {
+                        exitPinError = null
+                        showExitPinDialog = true
+                    },
+                )
+            }
+
+            uiState.preferences.geofenceEnabled &&
+                uiState.geofenceCheckResult is GeofenceCheckResult.GpsDisabled -> {
+                SecurityBlockingOverlay(
+                    icon = Icons.Filled.Warning,
+                    accentColor = AlertCrimson,
+                    title = "GPS Dinonaktifkan Saat Ujian",
+                    message = "Aktifkan kembali GPS perangkat agar sistem dapat memverifikasi posisi Anda di area SMKN 6 Bandar Lampung.",
+                    primaryActionLabel = "Buka Pengaturan GPS",
+                    onPrimaryAction = { SchoolGeofenceManager.openLocationSettings(context) },
+                    secondaryActionLabel = "Keluar Ujian",
                     onSecondaryAction = {
                         exitPinError = null
                         showExitPinDialog = true

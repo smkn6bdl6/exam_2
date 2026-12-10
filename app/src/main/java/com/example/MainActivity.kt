@@ -73,6 +73,9 @@ class MainActivity : ComponentActivity() {
                             onRefreshSnapshot = {
                                 examViewModel.refreshDeviceSecuritySnapshot(this@MainActivity)
                             },
+                            onRefreshGeofence = {
+                                examViewModel.refreshGeofenceCheck(showLoadingIndicator = true)
+                            },
                             onBack = {
                                 navController.popBackStack()
                             },
@@ -92,6 +95,9 @@ class MainActivity : ComponentActivity() {
                             uiState = uiState,
                             onRefreshSnapshot = {
                                 examViewModel.refreshDeviceSecuritySnapshot(this@MainActivity)
+                            },
+                            onRefreshGeofence = {
+                                examViewModel.refreshGeofenceCheck(showLoadingIndicator = false)
                             },
                             onReEngagePinning = { activity ->
                                 examStartGraceTimestampMs = System.currentTimeMillis()
@@ -142,6 +148,8 @@ class MainActivity : ComponentActivity() {
                             onToggleDndBlocking = { examViewModel.setBlockNotificationsDnd(it) },
                             onToggleClearCache = { examViewModel.setClearSessionCache(it) },
                             onToggleAllowSchoolSslFallback = { examViewModel.setAllowOfficialSchoolSslFallback(it) },
+                            onToggleGeofenceEnabled = { examViewModel.setGeofenceEnabled(it) },
+                            onSetGeofenceRadiusMeters = { examViewModel.setGeofenceRadiusMeters(it) },
                             onSetMaxViolations = { examViewModel.setMaxAllowedViolations(it) },
                             onUpdateProctorPin = { current, next, onResult ->
                                 examViewModel.updateProctorPin(current, next, onResult)

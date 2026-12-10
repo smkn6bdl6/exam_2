@@ -1,6 +1,9 @@
 package com.example.ui.screens
 
+import android.Manifest
 import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,7 +62,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.data.ExamSecurityPolicy
 import com.example.security.ExamSecurityManager
+import com.example.security.GeofenceCheckResult
+import com.example.security.SchoolGeofenceManager
 import com.example.security.SslCheckResult
+import com.example.ui.components.GeofenceVerificationCard
 import com.example.ui.theme.AlertCrimson
 import com.example.ui.theme.AlertCrimsonContainer
 import com.example.ui.theme.GoldAccent
@@ -77,12 +83,19 @@ fun SecurityReadinessScreen(
     uiState: ExamUiState,
     onRunPreflight: () -> Unit,
     onRefreshSnapshot: () -> Unit,
+    onRefreshGeofence: () -> Unit,
     onBack: () -> Unit,
     onLaunchSafeExam: () -> Unit,
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
     val lifecycleOwner = LocalLifecycleOwner.current
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        onRefreshGeofence()
+    }
 
     LaunchedEffect(Unit) {
         onRunPreflight()
@@ -92,6 +105,7 @@ fun SecurityReadinessScreen(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 onRefreshSnapshot()
+                onRefreshGeofence()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -100,9 +114,12 @@ fun SecurityReadinessScreen(
 
     val sslBlocked = uiState.sslCheckResult is SslCheckResult.Untrusted &&
         !uiState.preferences.allowOfficialSchoolSslFallback
+    val geofenceAllowed = !uiState.preferences.geofenceEnabled ||
+        uiState.geofenceCheckResult is GeofenceCheckResult.WithinRadius
     val canStartExam = !uiState.isMultiWindowDetected &&
         !uiState.isExternalDisplayDetected &&
         !sslBlocked &&
+        geofenceAllowed &&
         uiState.sslCheckResult !is SslCheckResult.Checking
 
     Scaffold(
@@ -159,6 +176,24 @@ fun SecurityReadinessScreen(
                     sslResult = uiState.sslCheckResult,
                     allowSchoolSslFallback = uiState.preferences.allowOfficialSchoolSslFallback,
                     onRetry = onRunPreflight,
+                )
+
+                // 2. School Geofence Verification Card (500m radius)
+                GeofenceVerificationCard(
+                    geofenceResult = uiState.geofenceCheckResult,
+                    radiusMeters = uiState.preferences.geofenceRadiusMeters,
+                    onRequestLocationPermission = {
+                        locationPermissionLauncher.launch(
+                            arrayOf(
+                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                Manifest.permission.ACCESS_COARSE_LOCATION,
+                            ),
+                        )
+                    },
+                    onOpenLocationSettings = {
+                        SchoolGeofenceManager.openLocationSettings(context)
+                    },
+                    onRetryLocationCheck = onRefreshGeofence,
                 )
 
                 // 2. Notification Blocker / DND Access Card
