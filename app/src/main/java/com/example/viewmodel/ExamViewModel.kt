@@ -83,6 +83,8 @@ class ExamViewModel(application: Application) : AndroidViewModel(application) {
     private var timerJob: Job? = null
     private var previousDndFilter: Int? = null
     private var lastLeaveViolationMs: Long = 0L
+    private var lastMockViolationMs: Long = 0L
+    private var lastOutsideViolationMs: Long = 0L
 
     init {
         viewModelScope.launch {
@@ -123,15 +125,24 @@ class ExamViewModel(application: Application) : AndroidViewModel(application) {
 
     fun refreshGeofenceCheck(showLoadingIndicator: Boolean = false) {
         val prefs = _uiState.value.preferences
+        val context = getApplication<Application>().applicationContext
         if (!prefs.geofenceEnabled) {
-            _uiState.update { it.copy(geofenceCheckResult = GeofenceCheckResult.DisabledByProctor) }
+            viewModelScope.launch {
+                val mockDetected = SchoolGeofenceManager.isMockLocationActive(context)
+                val result = if (mockDetected) {
+                    GeofenceCheckResult.MockLocationDetected
+                } else {
+                    GeofenceCheckResult.DisabledByProctor
+                }
+                _uiState.update { it.copy(geofenceCheckResult = result) }
+                handleActiveExamGeofenceViolations(result)
+            }
             return
         }
         if (showLoadingIndicator || _uiState.value.geofenceCheckResult is GeofenceCheckResult.Idle) {
             _uiState.update { it.copy(geofenceCheckResult = GeofenceCheckResult.Checking) }
         }
         viewModelScope.launch {
-            val context = getApplication<Application>().applicationContext
             val result = SchoolGeofenceManager.verifySchoolGeofence(
                 context = context,
                 schoolLatitude = ExamSecurityPolicy.SCHOOL_LATITUDE,
@@ -139,11 +150,48 @@ class ExamViewModel(application: Application) : AndroidViewModel(application) {
                 radiusMeters = _uiState.value.preferences.geofenceRadiusMeters,
             )
             _uiState.update { it.copy(geofenceCheckResult = result) }
+            handleActiveExamGeofenceViolations(result)
+        }
+    }
+
+    private fun handleActiveExamGeofenceViolations(result: GeofenceCheckResult) {
+        if (!_uiState.value.examSession.isActive) return
+        val now = System.currentTimeMillis()
+        when (result) {
+            is GeofenceCheckResult.MockLocationDetected -> {
+                if (now - lastMockViolationMs >= 10_000L) {
+                    lastMockViolationMs = now
+                    recordViolation(
+                        ViolationType.MOCK_LOCATION,
+                        "Penggunaan Fake GPS / Mock Location terdeteksi dan ditolak oleh sistem.",
+                    )
+                }
+            }
+            is GeofenceCheckResult.OutsideRadius -> {
+                if (now - lastOutsideViolationMs >= 15_000L) {
+                    lastOutsideViolationMs = now
+                    recordViolation(
+                        ViolationType.OUTSIDE_SCHOOL_AREA,
+                        "Posisi terdeteksi di luar radius ${result.radiusMeters.toInt()} m area SMKN 6 Bandar Lampung.",
+                    )
+                }
+            }
+            else -> Unit
         }
     }
 
     fun startSafeExamSession(activity: Activity) {
-        val prefs = _uiState.value.preferences
+        val currentState = _uiState.value
+        val prefs = currentState.preferences
+        if (currentState.geofenceCheckResult is GeofenceCheckResult.MockLocationDetected) {
+            refreshGeofenceCheck(showLoadingIndicator = true)
+            return
+        }
+        if (prefs.geofenceEnabled && currentState.geofenceCheckResult !is GeofenceCheckResult.WithinRadius) {
+            refreshGeofenceCheck(showLoadingIndicator = true)
+            return
+        }
+
         ExamSecurityManager.setScreenCaptureBlocked(activity, true)
         ExamSecurityManager.setImmersiveExamMode(activity, true)
 
@@ -154,6 +202,9 @@ class ExamViewModel(application: Application) : AndroidViewModel(application) {
         if (prefs.strictScreenPinning) {
             ExamSecurityManager.startScreenPinning(activity)
         }
+
+        lastMockViolationMs = 0L
+        lastOutsideViolationMs = 0L
 
         _uiState.update { state ->
             state.copy(
@@ -322,6 +373,7 @@ class ExamViewModel(application: Application) : AndroidViewModel(application) {
         // on dashboard prevents leaking exam settings/PINs, or we keep it active on exam only.
         ExamSecurityManager.setScreenCaptureBlocked(activity, false)
 
+        SchoolGeofenceManager.resetLocationHistory()
         _uiState.update { state ->
             state.copy(
                 examSession = ExamSessionState(isActive = false),

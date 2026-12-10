@@ -112,8 +112,8 @@ fun DashboardScreen(
             icon = Icons.Filled.NotificationsOff,
         ),
         SecurityFeatureItem(
-            title = "Area Sekolah SMKN 6 (Radius 500 m)",
-            subtitle = "Aplikasi memvalidasi posisi GPS berada dalam radius 500 meter dari kampus SMKN 6 Bandar Lampung.",
+            title = "Anti Fake GPS & Area SMKN 6 (500 m)",
+            subtitle = "Menolak lokasi palsu (Fake GPS) dan membatasi ujian dalam radius 500 meter dari SMKN 6 Bandar Lampung.",
             icon = Icons.Filled.LocationOn,
         ),
     )

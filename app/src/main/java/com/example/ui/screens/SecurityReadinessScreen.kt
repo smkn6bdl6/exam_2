@@ -114,8 +114,9 @@ fun SecurityReadinessScreen(
 
     val sslBlocked = uiState.sslCheckResult is SslCheckResult.Untrusted &&
         !uiState.preferences.allowOfficialSchoolSslFallback
-    val geofenceAllowed = !uiState.preferences.geofenceEnabled ||
-        uiState.geofenceCheckResult is GeofenceCheckResult.WithinRadius
+    val mockLocationBlocked = uiState.geofenceCheckResult is GeofenceCheckResult.MockLocationDetected
+    val geofenceAllowed = !mockLocationBlocked &&
+        (!uiState.preferences.geofenceEnabled || uiState.geofenceCheckResult is GeofenceCheckResult.WithinRadius)
     val canStartExam = !uiState.isMultiWindowDetected &&
         !uiState.isExternalDisplayDetected &&
         !sslBlocked &&
@@ -296,6 +297,58 @@ fun SecurityReadinessScreen(
                             },
                             isOk = true,
                         )
+                    }
+                }
+
+                if (mockLocationBlocked) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = AlertCrimsonContainer,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("fake_gps_rejected_banner"),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Error,
+                                contentDescription = null,
+                                tint = OnAlertCrimsonContainer,
+                            )
+                            Text(
+                                text = "Akses ujian ditolak oleh sistem: Lokasi palsu (Fake GPS / Mock Location) terdeteksi. Nonaktifkan Fake GPS untuk melanjutkan.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = OnAlertCrimsonContainer,
+                            )
+                        }
+                    }
+                } else if (uiState.preferences.geofenceEnabled &&
+                    uiState.geofenceCheckResult is GeofenceCheckResult.OutsideRadius
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = AlertCrimsonContainer,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Error,
+                                contentDescription = null,
+                                tint = OnAlertCrimsonContainer,
+                            )
+                            Text(
+                                text = "Akses ujian ditolak karena posisi berada di luar radius area SMKN 6 Bandar Lampung.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = OnAlertCrimsonContainer,
+                            )
+                        }
                     }
                 }
 

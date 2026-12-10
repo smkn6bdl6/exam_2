@@ -60,7 +60,7 @@ fun GeofenceVerificationCard(
             AlertCrimsonContainer,
             OnAlertCrimsonContainer,
             if (geofenceResult is GeofenceCheckResult.MockLocationDetected) {
-                "Lokasi Palsu (Fake GPS) Terdeteksi"
+                "Akses Ditolak: Fake GPS Terdeteksi"
             } else {
                 "Di Luar Area Sekolah (Radius ${radiusMeters.roundToInt()} m)"
             },
@@ -172,7 +172,7 @@ fun GeofenceVerificationCard(
                 }
                 is GeofenceCheckResult.MockLocationDetected -> {
                     Text(
-                        text = "Aplikasi lokasi palsu (Fake GPS / Mock Location) dilarang saat ujian. Matikan aplikasi tersebut lalu periksa ulang.",
+                        text = "Sistem aplikasi menolak akses ujian karena terdeteksi Lokasi Palsu (Fake GPS / Mock Location). Matikan aplikasi Fake GPS lalu periksa ulang.",
                         style = MaterialTheme.typography.bodySmall,
                         color = contentColor,
                     )

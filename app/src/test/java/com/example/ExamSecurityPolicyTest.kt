@@ -2,6 +2,7 @@ package com.example
 
 import com.example.data.ExamSecurityPolicy
 import com.example.security.ExamSecurityManager
+import com.example.security.LocationSample
 import com.example.security.SchoolGeofenceManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -65,5 +66,52 @@ class ExamSecurityPolicyTest {
         )
         assertTrue("Expected outside 500m, was $outsideDistance", outsideDistance > 500.0)
     }
+
+    @Test
+    fun detectsFakeGpsProviderDiscrepancyAndTeleportation() {
+        val schoolGps = LocationSample(
+            latitude = -5.472111,
+            longitude = 105.245624,
+            accuracyMeters = 10f,
+            timeMs = 1_700_000_000_000L,
+            isMock = false,
+        )
+        val nearbyNetwork = LocationSample(
+            latitude = -5.472900,
+            longitude = 105.246200,
+            accuracyMeters = 120f,
+            timeMs = 1_700_000_005_000L,
+            isMock = false,
+        )
+        val farSpoofedNetwork = LocationSample(
+            latitude = -5.390000, // ~9km away in Bandar Lampung
+            longitude = 105.260000,
+            accuracyMeters = 100f,
+            timeMs = 1_700_000_005_000L,
+            isMock = false,
+        )
+
+        assertFalse(SchoolGeofenceManager.hasProviderDiscrepancy(schoolGps, nearbyNetwork))
+        assertTrue(SchoolGeofenceManager.hasProviderDiscrepancy(schoolGps, farSpoofedNetwork))
+
+        val normalWalk = LocationSample(
+            latitude = -5.472500,
+            longitude = 105.245800,
+            accuracyMeters = 15f,
+            timeMs = 1_700_000_010_000L,
+            isMock = false,
+        )
+        val teleportJump = LocationSample(
+            latitude = -5.410000, // ~7km jump in 5s
+            longitude = 105.245624,
+            accuracyMeters = 15f,
+            timeMs = 1_700_000_005_000L,
+            isMock = false,
+        )
+
+        assertFalse(SchoolGeofenceManager.isTeleportationAnomaly(schoolGps, normalWalk))
+        assertTrue(SchoolGeofenceManager.isTeleportationAnomaly(schoolGps, teleportJump))
+    }
 }
+
 

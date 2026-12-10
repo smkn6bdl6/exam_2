@@ -144,8 +144,8 @@ fun ExamBrowserScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // Continuous anti-cheat polling for Screen Pinning, Multi-Window, External Displays, and School Geofence
-    LaunchedEffect(session.isActive, uiState.preferences.geofenceEnabled) {
+    // Continuous anti-cheat polling for Screen Pinning, Multi-Window, External Displays, Fake GPS & Geofence
+    LaunchedEffect(session.isActive) {
         var tickCount = 0
         while (session.isActive) {
             onRefreshSnapshot()
@@ -157,7 +157,7 @@ fun ExamBrowserScreen(
                     )
                 }
             }
-            if (uiState.preferences.geofenceEnabled && tickCount % 10 == 0) {
+            if (tickCount % 4 == 0) {
                 onRefreshGeofence()
             }
             tickCount++
@@ -395,6 +395,22 @@ fun ExamBrowserScreen(
                 )
             }
 
+            uiState.geofenceCheckResult is GeofenceCheckResult.MockLocationDetected -> {
+                SecurityBlockingOverlay(
+                    icon = Icons.Filled.Block,
+                    accentColor = AlertCrimson,
+                    title = "Akses Ditolak: Fake GPS Terdeteksi",
+                    message = "Sistem menolak sesi ujian karena terdeteksi Lokasi Palsu (Fake GPS / Mock Location). Matikan aplikasi Fake GPS lalu periksa lokasi ulang.",
+                    primaryActionLabel = "Periksa Lokasi Ulang",
+                    onPrimaryAction = onRefreshGeofence,
+                    secondaryActionLabel = "Keluar Ujian",
+                    onSecondaryAction = {
+                        exitPinError = null
+                        showExitPinDialog = true
+                    },
+                )
+            }
+
             uiState.isMultiWindowDetected -> {
                 SecurityBlockingOverlay(
                     icon = Icons.Filled.Block,
@@ -438,23 +454,6 @@ fun ExamBrowserScreen(
                         lastPinGraceStartMs = System.currentTimeMillis()
                         activity?.let { onReEngagePinning(it) }
                     },
-                    secondaryActionLabel = "Keluar Ujian",
-                    onSecondaryAction = {
-                        exitPinError = null
-                        showExitPinDialog = true
-                    },
-                )
-            }
-
-            uiState.preferences.geofenceEnabled &&
-                uiState.geofenceCheckResult is GeofenceCheckResult.MockLocationDetected -> {
-                SecurityBlockingOverlay(
-                    icon = Icons.Filled.Block,
-                    accentColor = AlertCrimson,
-                    title = "Lokasi Palsu (Fake GPS) Terdeteksi",
-                    message = "Nonaktifkan aplikasi Fake GPS / Mock Location agar Anda dapat melanjutkan ujian di area SMKN 6 Bandar Lampung.",
-                    primaryActionLabel = "Periksa Lokasi Ulang",
-                    onPrimaryAction = onRefreshGeofence,
                     secondaryActionLabel = "Keluar Ujian",
                     onSecondaryAction = {
                         exitPinError = null
@@ -769,7 +768,7 @@ private fun SecurityBlockingOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xF507111E))
+            .background(Color(0xFC07111E))
             .padding(24.dp),
         contentAlignment = Alignment.Center,
     ) {
